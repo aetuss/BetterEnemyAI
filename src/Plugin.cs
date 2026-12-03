@@ -237,8 +237,9 @@ namespace BetterEnemyAI
 
         // Backing off to get a run-up for a minimum-range attack (RunUpPatch).
         public bool RunUpPending;
-        public float RunUpBestDistance;
+        public Vector3 RunUpCheckPosition;
         public float RunUpProgressTime;
+        public float RunUpLastCall;
         public float RunUpBlockedUntil;
         bool? isCharger;
 
@@ -459,14 +460,17 @@ namespace BetterEnemyAI
         // The same solid layers vanilla's flyers check against (BaseAI's solid ray mask).
         static int solidMask;
 
-        // Looks down from just above the hover point, not from the sky, so a roof, overhang or tree above
-        // the spot doesn't count as its ground and push the flyer up onto it.
+        // The ground under the hover point: the terrain at least (so a point inside a slope is lifted out),
+        // and whatever solid thing lies just below the point, looking down from only a little above it, so
+        // a roof, ceiling, overhang or tree above the spot doesn't count as its ground.
         static Vector3 KeepAboveGround(MonsterAI ai, Vector3 point)
         {
-            if (solidMask == 0) solidMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain");
+            if (solidMask == 0) solidMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+            float ground = ZoneSystem.instance.GetGroundHeight(point);
             RaycastHit hit;
-            if (!Physics.Raycast(point + Vector3.up * 2f, Vector3.down, out hit, 60f, solidMask)) return point;
-            float minY = hit.point.y + ai.m_flyAltitudeMin + 0.5f;
+            if (Physics.Raycast(point + Vector3.up * 0.3f, Vector3.down, out hit, 60f, solidMask, QueryTriggerInteraction.Ignore))
+                ground = Mathf.Max(ground, hit.point.y);
+            float minY = ground + ai.m_flyAltitudeMin + 0.5f;
             if (point.y < minY) point.y = minY;
             return point;
         }
@@ -600,7 +604,9 @@ namespace BetterEnemyAI
             Vector3 fromTarget = ai.transform.position - target.transform.position;
             fromTarget.y = 0f;
             float distance = fromTarget.magnitude;
-            if (distance >= runUp)
+            // Vanilla allows the attack once the distance minus the target's radius reaches the minimum.
+            float needed = runUp + target.GetRadius();
+            if (distance >= needed)
             {
                 // Out of minimum range: re-pick the weapon now rather than on vanilla's next weapon check.
                 if (state.RunUpPending)
@@ -613,10 +619,18 @@ namespace BetterEnemyAI
 
             // The spot behind it may be unwalkable (a wall, water, a pen corner); MoveTo then just stands
             // still. If backing off gets it no farther for a while, leave it to vanilla for a few seconds.
+            // Progress is its own movement, not the distance (a player walking after it keeps that from
+            // growing). A back-off that wasn't running a moment ago starts fresh.
             if (Time.time < state.RunUpBlockedUntil) return true;
-            if (!state.RunUpPending || distance > state.RunUpBestDistance + RunUpProgress)
+            Vector3 self = ai.transform.position;
+            if (!state.RunUpPending || Time.time - state.RunUpLastCall > 0.5f)
             {
-                state.RunUpBestDistance = distance;
+                state.RunUpCheckPosition = self;
+                state.RunUpProgressTime = Time.time;
+            }
+            else if (Utils.DistanceXZ(self, state.RunUpCheckPosition) > RunUpProgress)
+            {
+                state.RunUpCheckPosition = self;
                 state.RunUpProgressTime = Time.time;
             }
             else if (Time.time - state.RunUpProgressTime > RunUpStuckTime)
@@ -626,15 +640,16 @@ namespace BetterEnemyAI
                 state.RunUpBlockedUntil = Time.time + RunUpPause;
                 return true;
             }
+            state.RunUpLastCall = Time.time;
 
             Vector3 away = distance > 0.01f ? fromTarget / distance : -ai.transform.forward;
-            moveTo(ai, __0, target.transform.position + away * (runUp + Margin), 0.5f, true);
+            moveTo(ai, __0, target.transform.position + away * (needed + Margin), 0.5f, true);
             if (!state.RunUpPending) Plugin.Debug(state.PrefabName + " backs off " + runUp + " m for a run-up");
             state.RunUpPending = true;
             return false;
         }
 
-        const float RunUpProgress = 0.5f;     // meters farther that count as progress
+        const float RunUpProgress = 0.5f;     // meters moved that count as progress
         const float RunUpStuckTime = 2f;      // seconds without progress before giving up on the run-up
         const float RunUpPause = 3f;          // seconds left to vanilla after that
 
@@ -713,11 +728,14 @@ namespace BetterEnemyAI
             if (target == null || !target.IsPlayer())
             {
                 if (state.ChaseTarget == null) return;
+                // The path question starts over when a player is the target again.
+                state.UnreachableSince = -1f;
                 // Vanilla's own give-up (30 s unsensed, 60 s without attacking, or a creature's leash)
-                // un-alerts it. Treat it like ours: the same re-target delay, and walk home.
-                if (target == null && !__instance.IsAlerted())
+                // un-alerts it and leaves exactly this behind. Treat it like ours: the same re-target delay,
+                // and walk home. Not for creatures set to Chase=Vanilla.
+                if (target == null && !__instance.IsAlerted() && ___m_updateTargetTimer == 5f && ___m_timeSinceAttacking == 0f)
                 {
-                    if (shortens) VanillaGaveUp(__instance, state, ref ___m_updateTargetTimer, hunting);
+                    if (shortens && state.Settings.ShortensChases) VanillaGaveUp(__instance, state, ref ___m_updateTargetTimer, hunting);
                     EndChase(state);
                 }
                 // Busy with a tame or a building for a moment: still the same chase, unless it lasts.
@@ -836,9 +854,10 @@ namespace BetterEnemyAI
 
     // A creature that gave up on a player for lack of a path would otherwise pick them again as soon as its
     // re-target delay ends (they're still in sight), re-alert (wolves howl), run back and give up again,
-    // over and over. While there's still no path to that player, vanilla's target search skips them, so
-    // nothing happens at all: no alert, no "enemy nearby". Hitting it still makes it fight back (that sets
-    // the target directly), and the give-up is forgotten after a while or once a path exists.
+    // over and over. While there's still no path to that player, vanilla's target search skips them (it
+    // passes over characters flagged m_aiSkipTarget, so it still finds anyone else nearby), and nothing
+    // happens at all: no alert, no "enemy nearby". Hitting it still makes it fight back (that sets the
+    // target directly), and the give-up is forgotten after a while or once a path exists.
     [HarmonyPatch(typeof(BaseAI), "FindEnemy")]
     static class FindEnemyPatch
     {
@@ -847,24 +866,38 @@ namespace BetterEnemyAI
         static readonly Func<BaseAI, Vector3, bool> havePath =
             AccessTools.MethodDelegate<Func<BaseAI, Vector3, bool>>(AccessTools.Method(typeof(BaseAI), "HavePath", new[] { typeof(Vector3) }));
 
-        static void Postfix(BaseAI __instance, ref Character __result)
+        // The player flagged for the duration of one search (the game runs AI on one thread).
+        static Character skipped;
+
+        static void Prefix(BaseAI __instance, Character ___m_character)
         {
+            skipped = null;
             MonsterAI ai = __instance as MonsterAI;
-            if (ai == null || __result == null) return;
+            if (ai == null) return;
             AiState state = AiState.Get(ai);
-            if (state.GaveUpOn == null) return;
-            if (Time.time - state.GaveUpTime > GaveUpMemory || state.GaveUpOn.IsDead() || !Plugin.Affects(ai.GetComponent<Character>(), state))
+            Character player = state.GaveUpOn;
+            if (player == null) return;
+            if (Time.time - state.GaveUpTime > GaveUpMemory || player.IsDead() || !Plugin.Affects(___m_character, state) ||
+                havePath(ai, player.transform.position))
             {
                 state.GaveUpOn = null;
                 return;
             }
-            if (__result != state.GaveUpOn) return;
-            if (havePath(ai, __result.transform.position))
-            {
-                state.GaveUpOn = null;
-                return;
-            }
-            __result = null;
+            if (player.m_aiSkipTarget) return;   // already skipped for its own reasons
+            player.m_aiSkipTarget = true;
+            skipped = player;
+        }
+
+        // A raid hunter's fallback (the closest player within 200 m) doesn't look at the flag.
+        static void Postfix(ref Character __result)
+        {
+            if (skipped != null && __result == skipped) __result = null;
+        }
+
+        static void Finalizer()
+        {
+            if (skipped != null) skipped.m_aiSkipTarget = false;
+            skipped = null;
         }
     }
 

@@ -39,6 +39,12 @@ namespace BetterEnemyAI
         public float GiveUpWhenUnreachable { get { return giveUpWhenUnreachable ?? Plugin.GiveUpWhenUnreachable.Value; } }
         public float IgnoreAfterGiveUp { get { return ignoreAfterGiveUp ?? Plugin.IgnoreAfterGiveUp.Value; } }
         public bool ReturnAfterGiveUp { get { return returnAfterGiveUp ?? Plugin.ReturnAfterGiveUp.Value; } }
+
+        // False when every give-up rule is off (Chase=Vanilla): chasing is then left fully to vanilla.
+        public bool ShortensChases
+        {
+            get { return GiveUpWhenNotSensed > 0f || GiveUpWhenNoCombat > 0f || MaxChaseDistance > 0f || GiveUpWhenUnreachable > 0f; }
+        }
     }
 
     // Parses the CreatureOverrides setting:

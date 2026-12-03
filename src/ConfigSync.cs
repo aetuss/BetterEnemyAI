@@ -95,8 +95,9 @@ namespace BetterEnemyAI
         internal static void OnLocalChanged()
         {
             if (!IsServer) return;
+            // Only peers past vanilla's checks (password, ban, ...) have an id.
             foreach (ZNetPeer peer in ZNet.instance.GetPeers())
-                if (peer.m_rpc != null) Send(peer);
+                if (peer.m_rpc != null && peer.m_uid != 0) Send(peer);
         }
 
         static void Send(ZNetPeer peer)
@@ -131,26 +132,30 @@ namespace BetterEnemyAI
                 catch (Exception e) { Plugin.Log.LogWarning("Could not apply server value for " + setting.Key + ": " + e.Message); }
             }
             Plugin.Log.LogInfo("Using the server's BetterEnemyAI settings.");
-            if (serverVersion != Plugin.Version)
+            if (serverVersion != Plugin.Version && !warnedMismatch)
             {
-                // This arrives while the world is still loading, when a HUD message would go unseen.
+                // This arrives while the world is still loading, when a HUD message would go unseen, and
+                // again on every settings change on the server: warn once per visit, once in the game.
+                warnedMismatch = true;
                 string message = "BetterEnemyAI version mismatch: server has " + serverVersion + ", you have " + Plugin.Version + ".";
                 Plugin.Log.LogWarning(message);
-                Plugin.Instance.StartCoroutine(WarnOnceInGame(message));
+                Plugin.Instance.StartCoroutine(WarnOnceInGame(message, ZNet.instance));
             }
             rpc.Invoke(HelloRpc, Plugin.Version);
         }
 
-        static IEnumerator WarnOnceInGame(string message)
+        static bool warnedMismatch;
+
+        static IEnumerator WarnOnceInGame(string message, ZNet session)
         {
             float giveUpAt = Time.time + 180f;
             while (Player.m_localPlayer == null || MessageHud.instance == null)
             {
-                if (Time.time > giveUpAt || ZNet.instance == null) yield break;
+                if (Time.time > giveUpAt || ZNet.instance != session) yield break;
                 yield return new WaitForSeconds(1f);
             }
             yield return new WaitForSeconds(3f);
-            if (MessageHud.instance != null)
+            if (ZNet.instance == session && MessageHud.instance != null)
                 MessageHud.instance.ShowMessage(MessageHud.MessageType.TopLeft, message);
         }
 
@@ -158,7 +163,7 @@ namespace BetterEnemyAI
         static void OnHello(ZRpc rpc, string clientVersion)
         {
             ZNetPeer peer = FindPeer(rpc);
-            if (peer == null) return;
+            if (peer == null || peer.m_uid == 0) return;
             peersWithMod.Add(peer.m_uid);
             if (clientVersion != Plugin.Version)
                 Warn(peer.m_playerName + " has BetterEnemyAI " + clientVersion + ", the server has " + Plugin.Version + ".");
@@ -223,6 +228,7 @@ namespace BetterEnemyAI
             {
                 foreach (ISynced setting in settings) setting.ClearServer();
                 peersWithMod.Clear();
+                warnedMismatch = false;
             }
         }
     }

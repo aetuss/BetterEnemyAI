@@ -22,7 +22,8 @@ namespace BetterEnemyAI
                 updating = __instance;
             }
 
-            static void Postfix()
+            // A finalizer runs even if UpdateTarget throws, so `updating` can't go stale.
+            static void Finalizer()
             {
                 updating = null;
             }
@@ -33,7 +34,7 @@ namespace BetterEnemyAI
         {
             static bool Prefix()
             {
-                return updating == null || !Plugin.TamingDoesntBlockSleep.Value || !IsBeingTamed(updating);
+                return updating == null || !Plugin.Enabled.Value || !Plugin.TamingDoesntBlockSleep.Value || !IsBeingTamed(updating);
             }
         }
 

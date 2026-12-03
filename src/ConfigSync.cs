@@ -132,8 +132,26 @@ namespace BetterEnemyAI
             }
             Plugin.Log.LogInfo("Using the server's BetterEnemyAI settings.");
             if (serverVersion != Plugin.Version)
-                Warn("BetterEnemyAI version mismatch: server has " + serverVersion + ", you have " + Plugin.Version + ".");
+            {
+                // This arrives while the world is still loading, when a HUD message would go unseen.
+                string message = "BetterEnemyAI version mismatch: server has " + serverVersion + ", you have " + Plugin.Version + ".";
+                Plugin.Log.LogWarning(message);
+                Plugin.Instance.StartCoroutine(WarnOnceInGame(message));
+            }
             rpc.Invoke(HelloRpc, Plugin.Version);
+        }
+
+        static IEnumerator WarnOnceInGame(string message)
+        {
+            float giveUpAt = Time.time + 180f;
+            while (Player.m_localPlayer == null || MessageHud.instance == null)
+            {
+                if (Time.time > giveUpAt || ZNet.instance == null) yield break;
+                yield return new WaitForSeconds(1f);
+            }
+            yield return new WaitForSeconds(3f);
+            if (MessageHud.instance != null)
+                MessageHud.instance.ShowMessage(MessageHud.MessageType.TopLeft, message);
         }
 
         // Server: a client confirmed it has the mod.
@@ -188,7 +206,10 @@ namespace BetterEnemyAI
             {
                 if (!__instance.IsServer()) return;
                 ZNetPeer peer = FindPeer(__0);
-                if (peer == null) return;
+                // A peer vanilla turned away (password, version, ban, full) has no id: nothing to send.
+                if (peer == null || peer.m_uid == 0) return;
+                // Someone reconnecting must say hello again (they may have removed the mod meanwhile).
+                peersWithMod.Remove(peer.m_uid);
                 Send(peer);
                 Plugin.Instance.StartCoroutine(CheckHello(peer));
             }

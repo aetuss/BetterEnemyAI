@@ -14,7 +14,8 @@ Copy-Item (Join-Path $root "src\*.cs") $tmp -Force
 
 $refs = @(
     "$Managed\mscorlib.dll", "$Managed\netstandard.dll", "$Managed\System.dll", "$Managed\System.Core.dll",
-    "$Managed\UnityEngine.dll", "$Managed\UnityEngine.CoreModule.dll", "$Managed\assembly_valheim.dll", "$Managed\assembly_utils.dll",
+    "$Managed\UnityEngine.dll", "$Managed\UnityEngine.CoreModule.dll", "$Managed\UnityEngine.PhysicsModule.dll",
+    "$Managed\assembly_valheim.dll", "$Managed\assembly_utils.dll",
     "$BepInExCore\BepInEx.dll", "$BepInExCore\0Harmony.dll"
 ) | ForEach-Object { "/r:$_" }
 

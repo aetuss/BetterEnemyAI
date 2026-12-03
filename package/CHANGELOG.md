@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.5
+
+- Enemies that gave up because they couldn't reach you no longer come back every few seconds while you stay out of reach (which made wolves howl again and again). They leave you be until there's a path to you again, or you hit them.
+- Fixed a slowdown when enemies couldn't reach you near your base: the check for nearby buildings ran every frame instead of once a second.
+- In multiplayer, an enemy switching between players no longer restarts its chase, so the distance and no-path rules work there too.
+- An enemy that was busy with something else (e.g. a penned animal) no longer gives up on you the moment it spots you.
+- Enemies that give up by the game's own rules now also walk back home.
+- Flying enemies no longer climb onto a roof or overhang above the spot they're circling.
+- Boars no longer stand frozen when they can't back off for a run-up.
+- Smaller fixes: `NoPeriodicCircling=false` gives the vanilla behavior again, `Enabled=false` turns off every part of the mod, per-creature values are kept within the normal ranges, raid creatures (`AffectRaidMonsters`) no longer replay their alert sound, and the version mismatch warning shows once you're in the game.
+
 ## 1.5.4
 
 - Better compatibility with mods that run their own fights: creatures whose AI such a mod drives itself (like opponents in a duel) are left alone, so they don't run in place or turn away mid-fight. `bea_creatures` lists them as "driven by another mod, not affected".

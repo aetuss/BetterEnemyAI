@@ -100,20 +100,21 @@ namespace BetterEnemyAI
         {
             switch (key)
             {
-                case "enabled": return ParseBool(value, out s.enabled);
-                case "nocircleafterattack": return ParseBool(value, out s.noCircleAfterAttack);
-                case "noperiodiccircling": return ParseBool(value, out s.noPeriodicCircling);
-                case "groundfrontarc": return ParseFloat(value, out s.groundFrontArc);
-                case "flyingafterattack": return ParseFlying(value, out s.flyingAfterAttack);
-                case "retreatdistance": return ParseFloat(value, out s.retreatDistance);
-                case "flyingwander": return ParseFloat(value, out s.flyingWander);
-                case "flyingfrontarc": return ParseFloat(value, out s.flyingFrontArc);
-                case "giveupwhennotsensedseconds": return ParseFloat(value, out s.giveUpWhenNotSensed);
-                case "giveupwhennocombatseconds": return ParseFloat(value, out s.giveUpWhenNoCombat);
-                case "maxchasedistance": return ParseFloat(value, out s.maxChaseDistance);
-                case "giveupwhenunreachableseconds": return ParseFloat(value, out s.giveUpWhenUnreachable);
-                case "ignoreaftergiveupseconds": return ParseFloat(value, out s.ignoreAfterGiveUp);
-                case "returnaftergiveup": return ParseBool(value, out s.returnAfterGiveUp);
+                // Ranges match the global settings' (a 0 arc would never count as "in front").
+                case "enabled": return ParseBool(value, ref s.enabled);
+                case "nocircleafterattack": return ParseBool(value, ref s.noCircleAfterAttack);
+                case "noperiodiccircling": return ParseBool(value, ref s.noPeriodicCircling);
+                case "groundfrontarc": return ParseFloat(value, 30f, 180f, ref s.groundFrontArc);
+                case "flyingafterattack": return ParseFlying(value, ref s.flyingAfterAttack);
+                case "retreatdistance": return ParseFloat(value, 1f, 50f, ref s.retreatDistance);
+                case "flyingwander": return ParseFloat(value, 0f, 2f, ref s.flyingWander);
+                case "flyingfrontarc": return ParseFloat(value, 30f, 180f, ref s.flyingFrontArc);
+                case "giveupwhennotsensedseconds": return ParseFloat(value, 0f, float.MaxValue, ref s.giveUpWhenNotSensed);
+                case "giveupwhennocombatseconds": return ParseFloat(value, 0f, float.MaxValue, ref s.giveUpWhenNoCombat);
+                case "maxchasedistance": return ParseFloat(value, 0f, float.MaxValue, ref s.maxChaseDistance);
+                case "giveupwhenunreachableseconds": return ParseFloat(value, 0f, float.MaxValue, ref s.giveUpWhenUnreachable);
+                case "ignoreaftergiveupseconds": return ParseFloat(value, 0f, float.MaxValue, ref s.ignoreAfterGiveUp);
+                case "returnaftergiveup": return ParseBool(value, ref s.returnAfterGiveUp);
                 case "chase":
                     if (!IsVanilla(value)) return "only Chase=Vanilla is supported";
                     s.giveUpWhenNotSensed = 0f;
@@ -137,9 +138,9 @@ namespace BetterEnemyAI
             return string.Equals(value, "vanilla", StringComparison.OrdinalIgnoreCase);
         }
 
-        static string ParseBool(string value, out bool? result)
+        // On a bad value the setting keeps what an earlier valid entry gave it.
+        static string ParseBool(string value, ref bool? result)
         {
-            result = null;
             switch (value.ToLowerInvariant())
             {
                 case "true": case "on": case "yes": case "1": result = true; return null;
@@ -148,19 +149,24 @@ namespace BetterEnemyAI
             }
         }
 
-        static string ParseFloat(string value, out float? result)
+        static string ParseFloat(string value, float min, float max, ref float? result)
         {
-            result = null;
             float parsed;
-            if (!float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
+            if (!float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed) || float.IsNaN(parsed))
                 return "'" + value + "' is not a number (use a dot for decimals, e.g. 1.5)";
+            if (parsed < min || parsed > max)
+            {
+                float clamped = Math.Min(Math.Max(parsed, min), max);
+                Plugin.Log.LogWarning("CreatureOverrides: " + value + " is out of range, using " +
+                    clamped.ToString(CultureInfo.InvariantCulture));
+                parsed = clamped;
+            }
             result = parsed;
             return null;
         }
 
-        static string ParseFlying(string value, out FlyingMode? result)
+        static string ParseFlying(string value, ref FlyingMode? result)
         {
-            result = null;
             foreach (FlyingMode mode in Enum.GetValues(typeof(FlyingMode)))
             {
                 if (string.Equals(mode.ToString(), value, StringComparison.OrdinalIgnoreCase))

@@ -35,6 +35,7 @@ namespace BetterEnemyAI
 
         internal static Synced<bool> NoCircleAfterAttack;
         internal static Synced<float> GroundFrontArc;
+        internal static Synced<float> GroundWaitDistance;
         internal static Synced<FlyingMode> FlyingAfterAttack;
         internal static Synced<float> RetreatDistance;
         internal static Synced<float> FlyingWander;
@@ -95,6 +96,10 @@ namespace BetterEnemyAI
                     "walks back around to your front before waiting, if it is more than this many degrees from where you face. " +
                     "90 = it waits only in front of you, 180 = it waits wherever it is.",
                     new AcceptableValueRange<float>(30f, 180f)));
+            GroundWaitDistance = Bind("2 - Circling", "GroundWaitDistance", 1.5f,
+                new ConfigDescription("With NoCircleAfterAttack, how much room (in meters) a ground enemy leaves between you and itself while its next attack recharges. " +
+                    "Higher gives you more space, but makes them back away after each hit. Enemies whose attack needs a run-up (e.g. boars) keep the distance they need. No effect when GroundFrontArc is 180.",
+                    new AcceptableValueRange<float>(0.5f, 3f)));
             FlyingAfterAttack = Bind("2 - Circling", "FlyingAfterAttack", FlyingMode.HitAndRetreat,
                 "What flying enemies (deathsquitos, bats, drakes, etc.) do while their next attack recharges. " +
                 "Vanilla = circle around you as usual. HitAndRetreat = back off a short distance, hover facing you, then dive when ready. " +
@@ -494,7 +499,6 @@ namespace BetterEnemyAI
     [HarmonyPatch(typeof(BaseAI), "RandomMovementArroundPoint")]
     static class RepositionPatch
     {
-        const float Gap = 1.5f;               // meters between the two bodies when standing
         const float BackInFront = 0.7f;       // fraction of the arc to reach before repositioning stops
         const float MinRangeMargin = 1f;      // meters beyond a weapon's minimum range to wait at
         const float TooCloseMargin = 0.75f;   // how far inside the waiting distance before backing off
@@ -528,7 +532,7 @@ namespace BetterEnemyAI
             float facing = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
             float bearing = Mathf.Atan2(fromTarget.x, fromTarget.z) * Mathf.Rad2Deg;
             float offset = Mathf.DeltaAngle(facing, bearing);
-            float standDistance = StandDistance(___m_character, target);
+            float standDistance = StandDistance(___m_character, target, state.Settings.GroundWaitDistance);
 
             // Chargers don't walk around: backing off for their run-up, then walking around, reads as circling.
             // They just wait at run-up distance facing the target. Others walk around with hysteresis: once
@@ -570,9 +574,10 @@ namespace BetterEnemyAI
         // Where to wait, center to center. Some attacks (a boar's charge) have a minimum range and can't be
         // used closer than that, so a creature parked too close just loiters until it happens to drift out;
         // wait outside the current weapon's minimum range instead, but still within its reach.
-        static float StandDistance(Character character, Character target)
+        // gap: meters between the two bodies.
+        static float StandDistance(Character character, Character target, float gap)
         {
-            float distance = character.GetRadius() + target.GetRadius() + Gap;
+            float distance = character.GetRadius() + target.GetRadius() + gap;
             Humanoid humanoid = character as Humanoid;
             ItemDrop.ItemData weapon = humanoid != null ? humanoid.GetCurrentWeapon() : null;
             if (weapon == null) return distance;

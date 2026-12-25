@@ -13,6 +13,7 @@ namespace BetterEnemyAI
         public bool? enabled;
         public bool? noCircleAfterAttack;
         public float? groundFrontArc;
+        public float? groundWaitDistance;
         public FlyingMode? flyingAfterAttack;
         public float? retreatDistance;
         public float? flyingWander;
@@ -28,6 +29,7 @@ namespace BetterEnemyAI
         public bool Enabled { get { return enabled ?? true; } }
         public bool NoCircleAfterAttack { get { return noCircleAfterAttack ?? Plugin.NoCircleAfterAttack.Value; } }
         public float GroundFrontArc { get { return groundFrontArc ?? Plugin.GroundFrontArc.Value; } }
+        public float GroundWaitDistance { get { return groundWaitDistance ?? Plugin.GroundWaitDistance.Value; } }
         public FlyingMode FlyingAfterAttack { get { return flyingAfterAttack ?? Plugin.FlyingAfterAttack.Value; } }
         public float RetreatDistance { get { return retreatDistance ?? Plugin.RetreatDistance.Value; } }
         public float FlyingWander { get { return flyingWander ?? Plugin.FlyingWander.Value; } }
@@ -111,6 +113,7 @@ namespace BetterEnemyAI
                 case "nocircleafterattack": return ParseBool(value, ref s.noCircleAfterAttack);
                 case "noperiodiccircling": return ParseBool(value, ref s.noPeriodicCircling);
                 case "groundfrontarc": return ParseFloat(value, 30f, 180f, ref s.groundFrontArc);
+                case "groundwaitdistance": return ParseFloat(value, 0.5f, 3f, ref s.groundWaitDistance);
                 case "flyingafterattack": return ParseFlying(value, ref s.flyingAfterAttack);
                 case "retreatdistance": return ParseFloat(value, 1f, 50f, ref s.retreatDistance);
                 case "flyingwander": return ParseFloat(value, 0f, 2f, ref s.flyingWander);

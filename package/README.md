@@ -53,6 +53,7 @@ Change settings in the config file or in game with Configuration Manager (F1).
 | `TamingDoesntBlockSleep` | on | an animal you're taming doesn't keep you from sleeping |
 | `NoCircleAfterAttack` | on | ground enemies don't circle after an attack |
 | `GroundFrontArc` | 90 | how far to your side, in degrees, a ground enemy may wait; 180: wherever it is |
+| `GroundWaitDistance` | 1.5 | how much room, in metres, a ground enemy leaves you while it waits for its next attack, 0.5 to 3 |
 | `FlyingAfterAttack` | `HitAndRetreat` | what flyers do between attacks: `HitAndRetreat`, `Hover` or `Vanilla` |
 | `RetreatDistance` | 6 | how far flyers back off, in metres |
 | `FlyingWander` | 1 | how much flyers move while they wait, 0 to 2 |

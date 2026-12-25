@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.6
+
+- Better compatibility: when another mod takes over a creature, this mod steps back instead of steering it too.
+- This mod no longer cuts short the chases of creatures that another mod keeps alerted.
+- New mod page.
+
 ## 1.5.5
 
 - Enemies that gave up because they couldn't reach you no longer come back every few seconds while you stay out of reach (which made wolves howl again and again). They leave you be until there's a path to you again, or you hit them.

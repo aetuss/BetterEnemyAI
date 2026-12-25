@@ -1,62 +1,111 @@
 # BetterEnemyAI
 
-Stops enemies from circling around you after they attack, and makes them give up long chases sooner.
+Enemies stop running circles around you after every attack, and give up a long chase sooner. They stay dangerous; they just stop being tiresome.
 
-## What changes?
+[![Join us on Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/DmzA5TBFzJ)
 
-- **No circling after attacks:** After an attack, enemies no longer run circles around you while waiting for their next attack. If they are in range they stand still and face you; otherwise they move toward you. Enemies that end up beside or behind you first walk back around to your front (`GroundFrontArc`), so they don't wait out of sight. Chargers like boars, whose attack needs a run-up, instead back off to run-up distance, turn to face you and charge again.
-- **Softer circling for flyers:** Flying enemies (deathsquitos, bats, drakes, etc.) still circle you while their attack recharges, like in vanilla, but slower and smoother. They back off about 6 meters, drift around you with changing speed and direction, stay in front of you or at your sides instead of flanking behind you, and dive again once their attack is ready. Walking toward them closes the distance instead of pushing them away. `FlyingWander` sets how much they move and `FlyingFrontArc` how far around you they may go. You can switch them back to vanilla circling or make them hover in place instead.
-- **No periodic circling:** Some enemies stop attacking every now and then to circle around their target. This is turned off.
-- **Shorter chases:**
-  - An enemy gives up if it can't see or hear you for 10 seconds (vanilla: 30 seconds).
-  - An enemy gives up if 20 seconds pass without it hitting you or taking damage from you (vanilla: 60 seconds).
-  - An enemy gives up once it gets 60 meters away from where the chase started, unless you're in the middle of a fight.
-  - A ground enemy gives up if it has no path to you for 6 seconds (say, you're up on a rock), unless you're in the middle of a fight. Near your buildings, enemies that attack buildings keep their vanilla behavior, so your base can still be raided.
-  - An enemy that gave up won't look for a new target for 8 seconds. If you hit it, it fights back right away.
-  - An enemy that gave up walks straight back to where the chase started, instead of slowly wandering around where it stopped (vanilla).
+## At a glance
 
-- **Sleep while taming:** An animal you're taming (fed, with taming started) no longer stops you from sleeping with "enemies nearby". Wild creatures still do. (`TamingDoesntBlockSleep`)
+- **Requires:** BepInEx. When playing together, install it on the server and on every player's game.
+- **Existing worlds:** yes. The mod adds nothing to your world, so you can install or remove it at any time.
+- **Settings:** everything can be changed, most of it also for a single kind of creature.
+- **Works with:** mods that add creatures or change how they fight. See Compatibility below.
+- **Bugs and help:** on [our Discord](https://discord.gg/DmzA5TBFzJ), or in [GitHub issues](https://github.com/aetuss/BetterEnemyAI/issues).
 
-Sea creatures like serpents keep their vanilla circling (it's how they fight boats), and land creatures keep it while swimming. Tamed animals, friendly creatures and bosses are not affected (bosses can be enabled in the config). Chases by raid monsters stay vanilla by default. Creatures added by other mods are affected too.
+## What it changes
+
+- **No circling after an attack.** While their next attack recharges, ground enemies stand and face you. One that ends up behind you walks back to your front first.
+- **Chargers charge.** Boars and others that need a run-up back off, turn to you and charge again.
+- **Calmer flyers.** Deathsquitos, bats and drakes back off a little and drift in front of you or at your sides until they dive again.
+- **Shorter chases.** An enemy that can't find you, can't reach you or has run too far gives up and walks back to where the chase began.
+- **Sleep while taming.** An animal you're taming no longer keeps you from sleeping. Wild creatures still do.
+
+| An enemy gives up when | With this mod | Vanilla |
+|---|---|---|
+| it can't see or hear you | after 10 seconds | after 30 seconds |
+| neither of you lands a hit | after 20 seconds | after 60 seconds |
+| it's far from where the chase began | at 60 m | most never do |
+| it finds no way to you | after 6 seconds | no such rule |
+
+In the middle of a fight, distance and a missing path don't count. An enemy that gave up leaves you alone for 8 seconds, but hit it and it fights back at once.
+
+**What stays as it was:** bosses, tamed and friendly creatures, the chases of raid creatures, and the circling of serpents. Near your buildings, enemies that attack buildings still do, so your base can still be raided.
+
+## Multiplayer
+
+An area's creatures are run by one of the players in it, so everyone should have the mod, and a dedicated server too. The server's settings are used for everyone, and your own come back when you leave. If someone joins without the mod or with another version, the log says so.
+
+It's made for multiplayer and dedicated servers too, but so far it has only been tested in single player. If something seems off, please report it.
 
 ## Configuration
 
-All values can be changed in game with F1 (Configuration Manager) or in your mod manager's config editor. To exclude specific creatures, list their prefab names in `ExcludedCreatures`, separated by commas. Example: `Wolf,Deathsquito`
+Change settings in the config file or in game with Configuration Manager (F1).
 
-### Per-creature settings
+<details>
+<summary>All settings</summary>
 
-`CreatureOverrides` gives specific creatures their own values. Write the creature's name, a colon, then `Setting=Value` pairs separated by commas; separate creatures with semicolons:
+| Setting | Default | What it does |
+|---|---|---|
+| `Enabled` | on | turns the mod on or off |
+| `ExcludedCreatures` | empty | creatures the mod leaves alone, for example `Wolf,Deathsquito` |
+| `AffectBosses` | off | bosses are affected too |
+| `AffectRaidMonsters` | off | the chase rules also count for creatures hunting you, as in a raid; they go on hunting instead of walking home |
+| `TamingDoesntBlockSleep` | on | an animal you're taming doesn't keep you from sleeping |
+| `NoCircleAfterAttack` | on | ground enemies don't circle after an attack |
+| `GroundFrontArc` | 90 | how far to your side, in degrees, a ground enemy may wait; 180: wherever it is |
+| `FlyingAfterAttack` | `HitAndRetreat` | what flyers do between attacks: `HitAndRetreat`, `Hover` or `Vanilla` |
+| `RetreatDistance` | 6 | how far flyers back off, in metres |
+| `FlyingWander` | 1 | how much flyers move while they wait, 0 to 2 |
+| `FlyingFrontArc` | 90 | how far to your side flyers may go, in degrees; 180: also behind you |
+| `NoPeriodicCircling` | on | enemies don't break off a fight to circle you now and then |
+| `GiveUpWhenNotSensedSeconds` | 10 | gives up after this long without seeing or hearing you; 0: as in vanilla |
+| `GiveUpWhenNoCombatSeconds` | 20 | gives up after this long without a hit; 0: as in vanilla |
+| `MaxChaseDistance` | 60 | gives up this far from where the chase began, in metres; 0: off |
+| `GiveUpWhenUnreachableSeconds` | 6 | gives up after this long without a way to you; 0: off |
+| `IgnoreAfterGiveUpSeconds` | 8 | how long it looks for no one after giving up |
+| `ReturnAfterGiveUp` | on | walks back to where the chase began |
+| `CreatureOverrides` | empty | settings for single kinds of creatures, see below |
+| `DebugLog` | off | writes what enemies decide to the BepInEx log; each player's own |
+
+</details>
+
+<details>
+<summary>Settings for one kind of creature</summary>
+
+In `CreatureOverrides`, write the creature's name, a colon, and `Setting=Value` pairs separated by commas. Separate creatures with semicolons, and use a dot for decimals:
 
 ```
 Troll: GiveUpWhenNoCombatSeconds=30, MaxChaseDistance=80; Greydwarf: GiveUpWhenNoCombatSeconds=15
 ```
 
-Any setting name from the config works. There are also three shortcuts:
+The settings from `NoCircleAfterAttack` to `ReturnAfterGiveUp` work here, and three shortcuts: `Chase=Vanilla`, `Circling=Vanilla` and `Enabled=false`. Mistakes are skipped and named in the log.
 
-- `Chase=Vanilla` keeps that creature's normal chasing (e.g. `Deathsquito: Chase=Vanilla`)
-- `Circling=Vanilla` keeps its normal circling
-- `Enabled=false` turns the mod off for it
+To find a creature's name, stand near it, open the console (F5) and type `bea_creatures`. It lists the creatures within 40 m and whether the mod affects them; `bea_creatures 100` looks 100 m around.
 
-Use a dot for decimals (`1.5`). Mistakes are skipped and reported in the BepInEx log.
+</details>
 
-To find creature names, stand near them, open the console (F5) and type `bea_creatures`. It lists every creature within 40 m (or `bea_creatures 100` for 100 m) and whether the mod affects it.
+## FAQ
 
-## Reporting problems
+**One creature got too easy.** Give it its own values, or leave it as in vanilla: `Deathsquito: Enabled=false` in `CreatureOverrides`.
 
-Turn on `DebugLog` (in `1 - General`) and the BepInEx log (`BepInEx/LogOutput.log`) will record what enemies decide, e.g. `Wolf gave up the chase: no path to the target`. Report problems and ideas on [GitHub Issues](https://github.com/aetuss/BetterEnemyAI/issues), and include those lines.
+**An enemy still circles me.** Serpents and swimming creatures keep doing so, and so do bosses. `bea_creatures` tells you whether the mod affects the one in front of you.
 
-## Multiplayer
+**Can I use only half of it?** Yes. `Chase=Vanilla` or `Circling=Vanilla` does it for one creature. For all of them, set the four give-up settings to 0, or turn the circling settings off.
 
-**Note:** Multiplayer and dedicated servers haven't been tested yet. It's built to work there, but if something seems off, please report it on GitHub Issues.
+## Compatibility
 
-Enemy AI in an area is run by the player who "owns" that area, so every player should install the mod. If you run a dedicated server, install it there too.
+- **Creatures from other mods** are affected like the game's own.
+- **Mods that steer creatures themselves,** like [Monstrum](https://thunderstore.io/c/valheim/p/Therzie/Monstrum/) and [Path of Valheiman](https://thunderstore.io/c/valheim/p/treextr/PathOfValheiman/): when one takes over a creature, this mod steps back.
+- **Creatures another mod makes hunt you or keeps alerted,** as [Spawn That](https://thunderstore.io/c/valheim/p/ASharpPen/Spawn_That/) and [Valheim Fortress](https://thunderstore.io/c/valheim/p/MidnightMods/ValheimFortress/) can: this mod doesn't cut their chases short.
+- If a mod doesn't get along with this one, please report it.
 
-- **Settings sync:** When you join a server that has the mod, the server's settings are used for everyone, so enemies behave the same no matter who is nearby. Your own config file isn't changed; your settings come back when you leave. If the host changes a setting in game, it's sent to everyone right away. On a dedicated server, edit the server's config file and restart it.
-- **Missing mod warning:** If someone joins without the mod, the server log (and the host, in a player-hosted game) gets a message about it. A version mismatch between server and client is reported the same way.
+## Feedback and bug reports
+
+Found a bug or have an idea? Post it on [our Discord](https://discord.gg/DmzA5TBFzJ), or open an issue on [GitHub](https://github.com/aetuss/BetterEnemyAI/issues). For a bug, turn on `DebugLog`, play until it happens, and attach `BepInEx/LogOutput.log` before you start the game again.
 
 ## Made with AI
 
-aetuss decided what this mod does and how it should work, and tested it in game. The code, the icon and this description were written by Claude, an AI model by Anthropic (through Claude Code).
+This mod was made with the help of AI: Claude, an AI model by Anthropic, was used to write its code and texts and to make its icon.
 
 ## License
 

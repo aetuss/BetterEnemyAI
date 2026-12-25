@@ -3,11 +3,11 @@
 # The old compiler can't handle long paths, so it compiles from a short temp folder.
 param(
     [string]$Managed = "C:\Program Files (x86)\Steam\steamapps\common\Valheim\valheim_Data\Managed",
-    [string]$BepInExCore = "C:\Valheim Mod\valheim\profiles\mod 1\BepInEx\core"
+    [string]$BepInExCore = "C:\Valheim Mod\valheim\profiles\mod deneme\BepInEx\core"
 )
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$tmp = Join-Path $env:TEMP "vhm\build"
+$tmp = Join-Path $env:TEMP "vhm\bea"
 New-Item -ItemType Directory -Force $tmp | Out-Null
 Remove-Item "$tmp\*" -Recurse -Force
 Copy-Item (Join-Path $root "src\*.cs") $tmp -Force

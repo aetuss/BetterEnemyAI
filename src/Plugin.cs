@@ -24,7 +24,7 @@ namespace BetterEnemyAI
     {
         public const string Guid = "BetterEnemyAI";
         public const string ModName = "BetterEnemyAI";
-        public const string Version = "1.5.5";
+        public const string Version = "1.5.6";
 
         // Vanilla MonsterAI gives up after 30 s unsensed / 60 s without attacking.
         internal static Synced<bool> Enabled;
@@ -254,6 +254,9 @@ namespace BetterEnemyAI
             return isCharger.Value;
         }
 
+        // Until when its chases are left alone, because another mod keeps it alerted (ChasePatch).
+        public float KeptAlertedUntil;
+
         // Walking back to where the chase started after giving up.
         public bool Returning;
         public Vector3 ReturnTarget;
@@ -284,6 +287,10 @@ namespace BetterEnemyAI
         }
     }
 
+    // Getting along with other mods: one that takes over a creature for a moment (its own fight, its own
+    // way of waiting) does it with a prefix that skips the game's method. HarmonyX still runs everyone
+    // else's prefixes and postfixes then, so two mods would steer the same creature at once. All patches
+    // here that steer a creature run last and step back when __runOriginal is false.
     [HarmonyPatch(typeof(MonsterAI), "UpdateAI")]
     static class CirclingPatch
     {
@@ -292,10 +299,12 @@ namespace BetterEnemyAI
         internal static MonsterAI Retreater;
         internal static MonsterAI Repositioner;
 
-        static void Prefix(MonsterAI __instance, Character ___m_character)
+        [HarmonyPriority(Priority.Last)]
+        static void Prefix(MonsterAI __instance, Character ___m_character, bool __runOriginal)
         {
             Retreater = null;
             Repositioner = null;
+            if (!__runOriginal) return;
             AiState state = AiState.Get(__instance);
             if (!Plugin.Affects(___m_character, state))
             {
@@ -381,8 +390,10 @@ namespace BetterEnemyAI
         static readonly Action<BaseAI> chargeStop =
             AccessTools.MethodDelegate<Action<BaseAI>>(AccessTools.Method(typeof(BaseAI), "ChargeStop"));
 
-        static bool Prefix(BaseAI __instance, float __0, Vector3 __1, float __2, Character ___m_character)
+        [HarmonyPriority(Priority.Last)]
+        static bool Prefix(BaseAI __instance, float __0, Vector3 __1, float __2, Character ___m_character, bool __runOriginal)
         {
+            if (!__runOriginal) return true;
             MonsterAI ai = CirclingPatch.Retreater;
             if (ai == null || ai != __instance) return true;
             Character target = ai.GetTargetCreature();
@@ -498,8 +509,10 @@ namespace BetterEnemyAI
         static readonly Action<BaseAI> chargeStop =
             AccessTools.MethodDelegate<Action<BaseAI>>(AccessTools.Method(typeof(BaseAI), "ChargeStop"));
 
-        static bool Prefix(BaseAI __instance, float __0, Vector3 __1, float __2, Character ___m_character)
+        [HarmonyPriority(Priority.Last)]
+        static bool Prefix(BaseAI __instance, float __0, Vector3 __1, float __2, Character ___m_character, bool __runOriginal)
         {
+            if (!__runOriginal) return true;
             MonsterAI ai = CirclingPatch.Repositioner;
             if (ai == null || ai != __instance) return true;
             Character target = ai.GetTargetCreature();
@@ -587,8 +600,10 @@ namespace BetterEnemyAI
             AccessTools.MethodDelegate<Func<BaseAI, float, Vector3, float, bool, bool>>(
                 AccessTools.Method(typeof(BaseAI), "MoveTo", new[] { typeof(float), typeof(Vector3), typeof(float), typeof(bool) }));
 
-        static bool Prefix(BaseAI __instance, float __0, Character ___m_character)
+        [HarmonyPriority(Priority.Last)]
+        static bool Prefix(BaseAI __instance, float __0, Character ___m_character, bool __runOriginal)
         {
+            if (!__runOriginal) return true;
             MonsterAI ai = __instance as MonsterAI;
             if (ai == null) return true;
             Humanoid humanoid = ___m_character as Humanoid;
@@ -673,6 +688,7 @@ namespace BetterEnemyAI
         const float PathCheckInterval = 1f;
         const float BaseRadius = 12f;         // player pieces this close to the target count as their base
         const float ChaseMemory = 5f;          // seconds without a player target before a chase counts as over
+        const float KeptAlertedPause = 30f;    // seconds a creature another mod keeps alerted is left alone
 
         // Protected in BaseAI; Invoke dispatches to MonsterAI's override. Only runs on give-up.
         static readonly System.Reflection.MethodInfo setAlerted = AccessTools.Method(typeof(BaseAI), "SetAlerted");
@@ -717,13 +733,21 @@ namespace BetterEnemyAI
         static void Postfix(MonsterAI __instance, Character ___m_character,
             ref Character ___m_targetCreature, ref StaticTarget ___m_targetStatic,
             float ___m_timeSinceSensedTargetCreature, ref float ___m_timeSinceAttacking,
-            ref float ___m_updateTargetTimer, float ___m_timeSinceHurt)
+            ref float ___m_updateTargetTimer, float ___m_timeSinceHurt, bool __runOriginal)
         {
             AiState state = AiState.Get(__instance);
+            // Another mod decides this creature's target right now. If that lasts, the chase counts as
+            // over (ChaseMemory, below).
+            if (!__runOriginal)
+            {
+                state.Returning = false;
+                return;
+            }
             Character target = ___m_targetCreature;
             bool hunting = __instance.HuntPlayer();
             // Whether this creature's chases are shortened at all.
-            bool shortens = Plugin.Affects(___m_character, state) && (!hunting || Plugin.AffectRaidMonsters.Value);
+            bool shortens = Plugin.Affects(___m_character, state) && (!hunting || Plugin.AffectRaidMonsters.Value) &&
+                Time.time >= state.KeptAlertedUntil;
 
             if (target == null || !target.IsPlayer())
             {
@@ -750,9 +774,9 @@ namespace BetterEnemyAI
             // player is the target anyway, they hit it or the path is back: forget the give-up.
             if (target == state.GaveUpOn) state.GaveUpOn = null;
 
-            if (state.ChaseTarget == null)
+            if (state.ChaseTarget == null || Time.time - state.LastPlayerTargetTime > ChaseMemory)
             {
-                // A new chase.
+                // A new chase, also after a while in which another mod (or another player's game) ran it.
                 state.ChaseStart = __instance.transform.position;
                 state.ChaseStartTime = Time.time;
                 state.Returning = false;
@@ -792,12 +816,23 @@ namespace BetterEnemyAI
             else if (!inFight && IsUnreachable(__instance, ___m_character, state, target, settings.GiveUpWhenUnreachable))
                 reason = GiveUpReason.NoPath;
             if (reason == GiveUpReason.None) return;
-            Plugin.Debug(state.PrefabName + " gave up the chase: " + Describe(reason, settings));
 
             // Same reset vanilla does when it gives up, with a configurable re-target delay. A raid hunter
             // stays alerted (vanilla re-alerts it every frame while it hunts; un-alerting would only replay
             // its alert sound) and doesn't walk home.
-            if (!hunting) setAlerted.Invoke(__instance, new object[] { false });
+            if (!hunting)
+            {
+                setAlerted.Invoke(__instance, new object[] { false });
+                // Still alerted: another mod keeps it so on purpose. Leave its chase to that mod and the
+                // game's own rules, and ask again later in case that ends.
+                if (__instance.IsAlerted())
+                {
+                    state.KeptAlertedUntil = Time.time + KeptAlertedPause;
+                    Plugin.Debug(state.PrefabName + " would give up the chase (" + Describe(reason, settings) + "), but another mod keeps it alerted");
+                    return;
+                }
+            }
+            Plugin.Debug(state.PrefabName + " gave up the chase: " + Describe(reason, settings));
             ___m_targetCreature = null;
             ___m_targetStatic = null;
             ___m_timeSinceAttacking = 0f;
@@ -916,12 +951,19 @@ namespace BetterEnemyAI
             AccessTools.MethodDelegate<Func<BaseAI, float, Vector3, float, bool, bool>>(
                 AccessTools.Method(typeof(BaseAI), "MoveTo", new[] { typeof(float), typeof(Vector3), typeof(float), typeof(bool) }));
 
-        static bool Prefix(BaseAI __instance, float __0, Character ___m_character)
+        [HarmonyPriority(Priority.Last)]
+        static bool Prefix(BaseAI __instance, float __0, Character ___m_character, bool __runOriginal)
         {
             MonsterAI ai = __instance as MonsterAI;
             if (ai == null) return true;
             AiState state = AiState.Get(ai);
             if (!state.Returning) return true;
+            // Another mod moves it now: forget the way home.
+            if (!__runOriginal)
+            {
+                state.Returning = false;
+                return true;
+            }
             // Turned off, excluded or tamed since it gave up: back to vanilla.
             if (!Plugin.Affects(___m_character, state))
             {

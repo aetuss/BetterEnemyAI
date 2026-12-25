@@ -9,7 +9,7 @@ Enemies stop running circles around you after every attack, and give up a long c
 - **Requires:** BepInEx. When playing together, install it on the server and on every player's game.
 - **Existing worlds:** yes. The mod adds nothing to your world, so you can install or remove it at any time.
 - **Settings:** everything can be changed, most of it also for a single kind of creature.
-- **Other mods:** made to work with mods that add creatures or change how they fight. See Compatibility below.
+- **Works with:** mods that add creatures or change how they fight. See Compatibility below.
 - **Bugs and help:** on [our Discord](https://discord.gg/DmzA5TBFzJ), or in [GitHub issues](https://github.com/aetuss/BetterEnemyAI/issues).
 
 ## What it changes
@@ -94,11 +94,9 @@ To find a creature's name, stand near it, open the console (F5) and type `bea_cr
 
 ## Compatibility
 
-The mod is made to work with these, but hasn't been tried in game together with the ones named here yet:
-
 - **Creatures from other mods** are affected like the game's own.
 - **Mods that steer creatures themselves,** like [Monstrum](https://thunderstore.io/c/valheim/p/Therzie/Monstrum/) and [Path of Valheiman](https://thunderstore.io/c/valheim/p/treextr/PathOfValheiman/): when one takes over a creature, this mod steps back.
-- **Creatures another mod makes hunt you or keeps alerted,** as [Spawn That](https://thunderstore.io/c/valheim/p/ASharpPen/Spawn_That/) and [Valheim Fortress](https://thunderstore.io/c/valheim/p/MidnightMods/ValheimFortress/) can: this mod doesn't cut their chases short.
+- **Creatures another mod makes hunt you or keeps alerted,** as [Spawn That](https://thunderstore.io/c/valheim/p/ASharpPen/Spawn_That/) can: this mod doesn't cut their chases short.
 
 If a mod doesn't get along with this one, please report it.
 

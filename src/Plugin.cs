@@ -63,7 +63,7 @@ namespace BetterEnemyAI
         Synced<T> Bind<T>(string section, string key, T defaultValue, ConfigDescription description)
         {
             return new Synced<T>(Config.Bind(section, key, defaultValue,
-                new ConfigDescription(description.Description + " [Server: the same for everyone.]",
+                new ConfigDescription(description.Description + " [Server setting: only the server or host sets it, for everyone.]",
                     description.AcceptableValues)));
         }
 

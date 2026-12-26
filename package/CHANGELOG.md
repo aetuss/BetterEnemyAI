@@ -4,7 +4,6 @@
 
 - Better compatibility: when another mod takes over a creature, this mod steps back instead of steering it too.
 - This mod no longer cuts short the chases of creatures that another mod keeps alerted.
-- New setting `GroundWaitDistance`: how close ground enemies wait between attacks.
 
 ## 1.5.5
 

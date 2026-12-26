@@ -39,7 +39,7 @@ It's made for multiplayer and dedicated servers too, but so far it has only been
 
 ## Configuration
 
-Change settings in the config file or in game with Configuration Manager (F1).
+Change settings in the config file or in game with Configuration Manager (F1). The server's or the host's values count for everyone; only `DebugLog` is each player's own.
 
 <details>
 <summary>All settings</summary>

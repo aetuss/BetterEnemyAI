@@ -63,7 +63,7 @@ namespace BetterEnemyAI
         Synced<T> Bind<T>(string section, string key, T defaultValue, ConfigDescription description)
         {
             return new Synced<T>(Config.Bind(section, key, defaultValue,
-                new ConfigDescription(description.Description + " In multiplayer, the server's value is used.",
+                new ConfigDescription(description.Description + " [Server: the same for everyone.]",
                     description.AcceptableValues)));
         }
 
@@ -80,66 +80,53 @@ namespace BetterEnemyAI
             Enabled = Bind("1 - General", "Enabled", true,
                 "Turns the mod on or off.");
             ExcludedCreatures = Bind("1 - General", "ExcludedCreatures", "",
-                "Prefab names of creatures the mod should not affect, separated by commas. Example: Wolf,Deathsquito,Troll");
+                "Creatures this mod doesn't change, separated by commas. Example: Wolf,Deathsquito. To see the names of creatures near you, type bea_creatures in the console (F5).");
             AffectBosses = Bind("1 - General", "AffectBosses", false,
-                "Should bosses be affected too?");
+                "Lets the mod change how bosses behave too, not only ordinary enemies.");
             AffectRaidMonsters = Bind("1 - General", "AffectRaidMonsters", false,
-                "Also shorten chases by creatures hunting the player during a raid? They drop a player they can't reach or who ran too far, " +
-                "but keep hunting instead of walking home. (Circling settings always apply.)");
+                "Raid creatures can also stop chasing you, by the chase settings below. They then look for a player again instead of walking home.");
             TamingDoesntBlockSleep = Bind("1 - General", "TamingDoesntBlockSleep", true,
-                "An animal you're taming (fed, taming started) no longer counts as an enemy nearby when you try to sleep. Wild creatures still do.");
+                "You can sleep while an animal you're taming is nearby. Wild creatures still keep you awake.");
 
             NoCircleAfterAttack = Bind("2 - Circling", "NoCircleAfterAttack", true,
-                "Ground enemies stop circling around you after attacking while their next attack recharges; they stand still and face you instead.");
+                "Ground enemies no longer run circles around you while they wait for their next attack. They stand and face you.");
             GroundFrontArc = Bind("2 - Circling", "GroundFrontArc", 90f,
-                new ConfigDescription("With NoCircleAfterAttack, a ground enemy that ends up beside or behind you after attacking (e.g. a boar charging past) " +
-                    "walks back around to your front before waiting, if it is more than this many degrees from where you face. " +
-                    "90 = it waits only in front of you, 180 = it waits wherever it is.",
+                new ConfigDescription("Where ground enemies wait for their next attack, in degrees from the way you're looking. 90 = in front of you: one that ends up behind you walks back round. 180 = wherever they are. Works only when NoCircleAfterAttack is on.",
                     new AcceptableValueRange<float>(30f, 180f)));
             GroundWaitDistance = Bind("2 - Circling", "GroundWaitDistance", 1.5f,
-                new ConfigDescription("With NoCircleAfterAttack, how much room (in meters) a ground enemy leaves between you and itself while its next attack recharges. " +
-                    "Higher gives you more space, but makes them back away after each hit. Enemies whose attack needs a run-up (e.g. boars) keep the distance they need. No effect when GroundFrontArc is 180.",
+                new ConfigDescription("How much space ground enemies leave between you and them while they wait for their next attack, in meters. High values make them back away after each hit. Works only when NoCircleAfterAttack is on and GroundFrontArc is below 180.",
                     new AcceptableValueRange<float>(0.5f, 3f)));
             FlyingAfterAttack = Bind("2 - Circling", "FlyingAfterAttack", FlyingMode.HitAndRetreat,
-                "What flying enemies (deathsquitos, bats, drakes, etc.) do while their next attack recharges. " +
-                "Vanilla = circle around you as usual. HitAndRetreat = back off a short distance, hover facing you, then dive when ready. " +
-                "Hover = stay where they are and face you.");
+                "What flying enemies (deathsquitos, bats, drakes) do while they wait for their next attack. HitAndRetreat = back off a little and drift in front of you. Hover = stay where they are. Vanilla = circle you, as without this mod.");
             RetreatDistance = Bind("2 - Circling", "RetreatDistance", 6f,
-                "How many meters flying enemies back off from you in HitAndRetreat mode.");
+                "How far flying enemies back off after an attack, in meters. Works only when FlyingAfterAttack is HitAndRetreat.");
             FlyingWander = Bind("2 - Circling", "FlyingWander", 1f,
-                new ConfigDescription("How much flying enemies move around you while waiting in HitAndRetreat mode. " +
-                    "0 = hover in place, 1 = slow, loose circling (default), 2 = faster and wider.",
+                new ConfigDescription("How much flying enemies move around while they wait for their next attack. 0 = they hover in place, 1 = slow, 2 = fast and wide. Works only when FlyingAfterAttack is HitAndRetreat.",
                     new AcceptableValueRange<float>(0f, 2f)));
             FlyingFrontArc = Bind("2 - Circling", "FlyingFrontArc", 90f,
-                new ConfigDescription("In HitAndRetreat mode, how far (in degrees) flying enemies may circle to either side of where you are facing. " +
-                    "90 = they stay in front of you or at your sides, 180 = anywhere, including behind you (like vanilla).",
+                new ConfigDescription("Where flying enemies wait for their next attack, in degrees from the way you're looking. 90 = in front of you or beside you, 180 = behind you too. Works only when FlyingAfterAttack is HitAndRetreat.",
                     new AcceptableValueRange<float>(30f, 180f)));
             NoPeriodicCircling = Bind("2 - Circling", "NoPeriodicCircling", true,
-                "Stops some enemies from periodically breaking off their attack to circle around their target.");
+                "Some enemies stop attacking now and then to run around you. When this is on, they don't.");
 
             GiveUpWhenNotSensed = Bind("3 - Chase", "GiveUpWhenNotSensedSeconds", 10f,
-                "An enemy gives up the chase if it can't see or hear you for this many seconds. Vanilla is 30. 0 = vanilla behavior.");
+                "An enemy stops chasing you when it hasn't seen or heard you for this many seconds. Without this mod it's 30. 0 = as without this mod.");
             GiveUpWhenNoCombat = Bind("3 - Chase", "GiveUpWhenNoCombatSeconds", 20f,
-                "An enemy gives up the chase if for this many seconds it neither hits you nor takes damage from you (even if it can see you). Vanilla is 60. 0 = off.");
+                "An enemy stops chasing you when neither of you has hit the other for this many seconds. Without this mod it's 60. 0 = as without this mod.");
             MaxChaseDistance = Bind("3 - Chase", "MaxChaseDistance", 60f,
-                "An enemy gives up the chase once it is this many meters away from where the chase started (unless you're fighting: it attacked or got hit in the last 5 seconds). 0 = off.");
+                "An enemy stops chasing you when it's this many meters from where the chase began, unless you're fighting. 0 = no limit.");
             GiveUpWhenUnreachable = Bind("3 - Chase", "GiveUpWhenUnreachableSeconds", 6f,
-                "A ground enemy gives up the chase if it can't find a path to you (e.g. you're on a rock) for this many seconds, unless you're fighting (it attacked or got hit in the last 5 seconds). " +
-                "Near your buildings, enemies that attack buildings keep vanilla behavior. 0 = off.");
+                "A ground enemy stops chasing you when it can't get to you for this many seconds, for example while you stand on a rock. Enemies that attack your buildings aren't changed near your base. 0 = off.");
             IgnoreAfterGiveUp = Bind("3 - Chase", "IgnoreAfterGiveUpSeconds", 8f,
-                "An enemy that gave up won't look for a new target for this many seconds. If you hit it, it fights back right away.");
+                "After an enemy stops chasing, it ignores everyone for this many seconds. If you hit it, it fights back at once.");
             ReturnAfterGiveUp = Bind("3 - Chase", "ReturnAfterGiveUp", true,
-                "An enemy that gave up walks straight back to where the chase started, instead of slowly wandering around where it stopped.");
+                "After an enemy stops chasing, it walks back to where the chase began instead of wandering around.");
 
             CreatureOverridesText = Bind("4 - Per creature", "CreatureOverrides", "",
-                "Different settings for specific creatures. Format: 'Name: Setting=Value, Setting=Value; Name: ...'. " +
-                "Use the setting names above, e.g. 'Troll: GiveUpWhenNoCombatSeconds=30, MaxChaseDistance=80; Greydwarf: GiveUpWhenNoCombatSeconds=15'. " +
-                "Shortcuts: Enabled=false (mod off for that creature), Chase=Vanilla (normal chasing), Circling=Vanilla (normal circling), " +
-                "e.g. 'Deathsquito: Chase=Vanilla'. Use a dot for decimals. " +
-                "To see creature names, open the console (F5) near them and type: bea_creatures");
+                "Different settings for one kind of creature: its name, a colon, then its settings. Example: Troll: MaxChaseDistance=80, GiveUpWhenNoCombatSeconds=30; Wolf: Chase=Vanilla. Chase=Vanilla and Circling=Vanilla bring back the game's own behavior, Enabled=false turns the mod off for that creature.");
 
             DebugLog = Config.Bind("1 - General", "DebugLog", false,
-                "Writes what enemies decide (e.g. why one gave up a chase) to the BepInEx log. Useful when reporting a problem. Not synced in multiplayer.");
+                "Writes to the BepInEx log what enemies decide and why. Turn it on when you want to report a problem. [Yours: each player sets their own.]");
 
             ExcludedCreatures.Changed += ParseExcluded;
             ParseExcluded();
